@@ -1,0 +1,12 @@
+.next
+node_modules
+.git
+.gitignore
+.env
+.env.local
+playwright-report
+test-results
+coverage
+*.log
+.DS_Store
+README.local.md

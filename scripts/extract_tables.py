@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Extract PDF tables locally with Camelot and pdfplumber.
+
+The script writes JSON to stdout and does not persist extracted data. It is meant to be
+called by the Next.js Route Handler in src/app/api/extract/route.ts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import warnings
+from pathlib import Path
+from typing import Any, Iterable
+
+warnings.filterwarnings("ignore")
+
+
+def clean_cell(value: Any) -> str:
+    if value is None:
+        return ""
+    text = str(value).replace("\x00", " ")
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def non_empty_count(row: list[str]) -> int:
+    return sum(1 for cell in row if cell)
+
+
+def normalize_rows(rows: Iterable[Iterable[Any]]) -> list[list[str]]:
+    cleaned = [[clean_cell(cell) for cell in row] for row in rows]
+    cleaned = [row for row in cleaned if any(cell for cell in row)]
+
+    # Camelot stream often includes a page title as the first one-cell row.
+    # It is useful in the PDF, but harmful for table headers and duplicate detection.
+    while len(cleaned) >= 3 and non_empty_count(cleaned[0]) <= 1 and non_empty_count(cleaned[1]) >= 2:
+        cleaned.pop(0)
+
+    if not cleaned:
+        return []
+    width = max(len(row) for row in cleaned)
+    return [row + [""] * (width - len(row)) for row in cleaned]
+
+
+def table_is_useful(rows: list[list[str]]) -> bool:
+    if len(rows) < 2:
+        return False
+    width = max((len(row) for row in rows), default=0)
+    if width < 2:
+        return False
+    non_empty_cells = sum(1 for row in rows for cell in row if cell)
+    return non_empty_cells >= 4
+
+
+def signature(rows: list[list[str]], page: int | None) -> str:
+    # Fuzzy-enough duplicate key: different engines often split the same visual
+    # table into different columns, but the page number and token set match.
+    tokens: list[str] = []
+    for row in rows[:40]:
+        for cell in row:
+            tokens.extend(re.findall(r"[a-z0-9]+(?:[.,][0-9]+)?", cell.lower()))
+    normalized = f"{page}:" + "|".join(sorted(set(tokens)))
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def add_table(
+    tables: list[dict[str, Any]],
+    seen: set[str],
+    *,
+    page: int | None,
+    engine: str,
+    raw_rows: list[list[str]],
+    accuracy: float | None = None,
+    whitespace: float | None = None,
+    max_tables: int,
+) -> None:
+    rows = normalize_rows(raw_rows)
+    if not table_is_useful(rows):
+        return
+    key = signature(rows, page)
+    if key in seen:
+        return
+    seen.add(key)
+    tables.append(
+        {
+            "page": page,
+            "engine": engine,
+            "rawRows": rows,
+            "accuracy": accuracy,
+            "whitespace": whitespace,
+        }
+    )
+    if len(tables) >= max_tables:
+        raise StopIteration
+
+
+def extract_with_camelot(pdf_path: Path, tables: list[dict[str, Any]], seen: set[str], warnings_out: list[str], max_tables: int) -> None:
+    try:
+        import camelot  # type: ignore
+    except Exception as exc:  # pragma: no cover - depends on system package install
+        warnings_out.append(f"Camelot indisponible: {exc}")
+        return
+
+    for flavor in ("lattice", "stream"):
+        try:
+            camelot_tables = camelot.read_pdf(str(pdf_path), pages="all", flavor=flavor, strip_text="\n")
+        except StopIteration:
+            raise
+        except Exception as exc:
+            warnings_out.append(f"Camelot {flavor}: {exc}")
+            continue
+
+        for table in camelot_tables:
+            try:
+                report = getattr(table, "parsing_report", {}) or {}
+                page = report.get("page")
+                page_number = int(page) if page is not None else None
+                accuracy = report.get("accuracy")
+                whitespace = report.get("whitespace")
+                raw_rows = table.df.fillna("").astype(str).values.tolist()
+                add_table(
+                    tables,
+                    seen,
+                    page=page_number,
+                    engine=f"camelot-{flavor}",
+                    raw_rows=raw_rows,
+                    accuracy=float(accuracy) if accuracy is not None else None,
+                    whitespace=float(whitespace) if whitespace is not None else None,
+                    max_tables=max_tables,
+                )
+            except StopIteration:
+                raise
+            except Exception as exc:
+                warnings_out.append(f"Camelot {flavor}: table ignorée ({exc})")
+
+
+def extract_with_pdfplumber(pdf_path: Path, tables: list[dict[str, Any]], seen: set[str], warnings_out: list[str], max_tables: int) -> None:
+    try:
+        import pdfplumber  # type: ignore
+    except Exception as exc:  # pragma: no cover - depends on system package install
+        warnings_out.append(f"pdfplumber indisponible: {exc}")
+        return
+
+    settings_by_engine = [
+        (
+            "pdfplumber-lines",
+            {
+                "vertical_strategy": "lines",
+                "horizontal_strategy": "lines",
+                "snap_tolerance": 3,
+                "join_tolerance": 3,
+                "intersection_tolerance": 5,
+                "text_tolerance": 3,
+            },
+        ),
+        (
+            "pdfplumber-text",
+            {
+                "vertical_strategy": "text",
+                "horizontal_strategy": "text",
+                "snap_tolerance": 3,
+                "join_tolerance": 3,
+                "intersection_tolerance": 5,
+                "text_tolerance": 3,
+                "min_words_vertical": 2,
+                "min_words_horizontal": 1,
+            },
+        ),
+    ]
+
+    try:
+        with pdfplumber.open(str(pdf_path)) as pdf:
+            for page_number, page in enumerate(pdf.pages, start=1):
+                for engine, settings in settings_by_engine:
+                    try:
+                        extracted_tables = page.extract_tables(table_settings=settings) or []
+                    except Exception as exc:
+                        warnings_out.append(f"{engine} page {page_number}: {exc}")
+                        continue
+
+                    for raw_rows in extracted_tables:
+                        add_table(
+                            tables,
+                            seen,
+                            page=page_number,
+                            engine=engine,
+                            raw_rows=raw_rows,
+                            max_tables=max_tables,
+                        )
+    except StopIteration:
+        raise
+    except Exception as exc:
+        warnings_out.append(f"pdfplumber: {exc}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Extract tables from a PDF with Camelot and pdfplumber.")
+    parser.add_argument("--pdf", required=True, help="Path to the PDF file")
+    parser.add_argument("--max-tables", type=int, default=40, help="Maximum number of unique tables to return")
+    args = parser.parse_args()
+
+    pdf_path = Path(args.pdf)
+    if not pdf_path.exists() or not pdf_path.is_file():
+        print(json.dumps({"tables": [], "warnings": ["Fichier PDF introuvable."]}, ensure_ascii=False))
+        return 0
+
+    tables: list[dict[str, Any]] = []
+    warnings_out: list[str] = []
+    seen: set[str] = set()
+
+    try:
+        extract_with_camelot(pdf_path, tables, seen, warnings_out, args.max_tables)
+        extract_with_pdfplumber(pdf_path, tables, seen, warnings_out, args.max_tables)
+    except StopIteration:
+        warnings_out.append(f"Limite de {args.max_tables} tables atteinte; extraction arrêtée.")
+
+    if not tables:
+        warnings_out.append(
+            "Aucune table détectée. Ce starter traite les PDF avec couche texte; les scans ou images nécessitent de l'OCR, exclu volontairement."
+        )
+
+    print(json.dumps({"tables": tables, "warnings": warnings_out}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
