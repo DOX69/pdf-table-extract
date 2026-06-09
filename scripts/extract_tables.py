@@ -107,6 +107,9 @@ def extract_with_camelot(pdf_path: Path, tables: list[dict[str, Any]], seen: set
 
     for flavor in ("lattice", "stream"):
         try:
+            percentage = 10 if flavor == "lattice" else 35
+            print(json.dumps({"type": "progress", "percentage": percentage, "status": f"camelot-{flavor}"}, ensure_ascii=False))
+            sys.stdout.flush()
             camelot_tables = camelot.read_pdf(str(pdf_path), pages="all", flavor=flavor, strip_text="\n")
         except StopIteration:
             raise
@@ -172,10 +175,16 @@ def extract_with_pdfplumber(pdf_path: Path, tables: list[dict[str, Any]], seen: 
         ),
     ]
 
+    sent_engines = set()
     try:
         with pdfplumber.open(str(pdf_path)) as pdf:
             for page_number, page in enumerate(pdf.pages, start=1):
                 for engine, settings in settings_by_engine:
+                    if engine not in sent_engines:
+                        sent_engines.add(engine)
+                        percentage = 60 if engine == "pdfplumber-lines" else 80
+                        print(json.dumps({"type": "progress", "percentage": percentage, "status": engine}, ensure_ascii=False))
+                        sys.stdout.flush()
                     try:
                         extracted_tables = page.extract_tables(table_settings=settings) or []
                     except Exception as exc:
@@ -212,18 +221,25 @@ def main() -> int:
     warnings_out: list[str] = []
     seen: set[str] = set()
 
+    print(json.dumps({"type": "progress", "percentage": 0, "status": "starting"}, ensure_ascii=False))
+    sys.stdout.flush()
+
     try:
         extract_with_camelot(pdf_path, tables, seen, warnings_out, args.max_tables)
         extract_with_pdfplumber(pdf_path, tables, seen, warnings_out, args.max_tables)
     except StopIteration:
         warnings_out.append(f"Limite de {args.max_tables} tables atteinte; extraction arrêtée.")
 
+    print(json.dumps({"type": "progress", "percentage": 95, "status": "deduplicating"}, ensure_ascii=False))
+    sys.stdout.flush()
+
     if not tables:
         warnings_out.append(
             "Aucune table détectée. Ce starter traite les PDF avec couche texte; les scans ou images nécessitent de l'OCR, exclu volontairement."
         )
 
-    print(json.dumps({"tables": tables, "warnings": warnings_out}, ensure_ascii=False))
+    print(json.dumps({"type": "result", "tables": tables, "warnings": warnings_out}, ensure_ascii=False))
+    sys.stdout.flush()
     return 0
 
 
