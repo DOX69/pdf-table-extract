@@ -122,7 +122,7 @@ export function PdfExtractor() {
                 </div>
                 <div>
                   <p className="font-medium">PDF avec couche texte</p>
-                  <p className="text-sm text-muted-foreground">Pas d'OCR, pas d'API externe, pas d'IA.</p>
+                  <p className="text-sm text-muted-foreground">{"Pas d'OCR, pas d'API externe, pas d'IA."}</p>
                 </div>
               </div>
               <Input
@@ -177,7 +177,7 @@ export function PdfExtractor() {
         {result?.warnings.length ? (
           <Alert>
             <AlertCircle className="size-4" aria-hidden="true" />
-            <AlertTitle>Avertissements d'extraction</AlertTitle>
+            <AlertTitle>{"Avertissements d'extraction"}</AlertTitle>
             <AlertDescription>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 {result.warnings.map((warning) => (
@@ -202,7 +202,7 @@ export function PdfExtractor() {
                 <CardHeader>
                   <CardTitle>Aucune table exploitable trouvée</CardTitle>
                   <CardDescription>
-                    Vérifiez que le PDF contient une couche texte sélectionnable. Les scans nécessitent de l'OCR, volontairement exclu ici.
+                    {"Vérifiez que le PDF contient une couche texte sélectionnable. Les scans nécessitent de l'OCR, volontairement exclu ici."}
                   </CardDescription>
                 </CardHeader>
               </Card>

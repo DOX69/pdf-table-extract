@@ -6,7 +6,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 
 import { buildExtractedTable } from "@/lib/export";
-import type { ExtractedTable, ExtractResponse, RawPythonResponse } from "@/lib/types";
+import type { ExtractedTable, ExtractResponse, RawPythonTable } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -139,9 +139,9 @@ export async function POST(request: Request) {
               try {
                 const parsed = JSON.parse(line);
                 if (parsed.type === "result") {
-                  const tables = (parsed.tables ?? [])
-                    .map((rawTable: any, index: number) => buildExtractedTable(rawTable, index))
-                    .filter((table: any): table is ExtractedTable => table !== null);
+                  const tables = ((parsed.tables as RawPythonTable[]) ?? [])
+                    .map((rawTable: RawPythonTable, index: number) => buildExtractedTable(rawTable, index))
+                    .filter((table): table is ExtractedTable => table !== null);
                   const payload: ExtractResponse & { type: string } = {
                     type: "result",
                     fileName: safeFileName,

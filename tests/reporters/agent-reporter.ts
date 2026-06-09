@@ -1,4 +1,4 @@
-import type { Reporter, TestCase, TestResult, FullResult } from '@playwright/test/reporter';
+import type { Reporter, TestCase, TestResult, FullResult, TestError } from '@playwright/test/reporter';
 
 /**
  * Concise Reporter for AI Agents
@@ -10,9 +10,9 @@ import type { Reporter, TestCase, TestResult, FullResult } from '@playwright/tes
  */
 class AgentReporter implements Reporter {
   private failures: { test: TestCase; result: TestResult }[] = [];
-  private globalErrors: any[] = [];
+  private globalErrors: TestError[] = [];
 
-  onError(error: any) {
+  onError(error: TestError) {
     this.globalErrors.push(error);
   }
 
@@ -31,7 +31,7 @@ class AgentReporter implements Reporter {
     process.stdout.write('\n'); // New line after dots
 
     let isConnectionError = false;
-    const checkError = (err: any) => {
+    const checkError = (err: TestError) => {
       const msg = err.message || '';
       if (msg.includes('ECONNREFUSED') || msg.includes('Connection refused') || msg.includes('webServer')) {
         isConnectionError = true;
