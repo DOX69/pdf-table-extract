@@ -122,7 +122,7 @@ export function PdfExtractor() {
                 </div>
                 <div>
                   <p className="font-medium">PDF avec couche texte</p>
-                  <p className="text-sm text-muted-foreground">{"Pas d'OCR, pas d'API externe, pas d'IA."}</p>
+                  <p className="text-sm text-muted-foreground">{"Pas d'API externe, pas d'IA."}</p>
                 </div>
               </div>
               <Input

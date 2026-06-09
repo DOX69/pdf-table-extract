@@ -16,7 +16,7 @@ export interface TableRow {
 }
 
 export interface RawPythonTable {
-  page: number | null;
+  page: string | number | null;
   engine: ExtractionEngine;
   rawRows: string[][];
   accuracy?: number | null;
@@ -30,7 +30,7 @@ export interface RawPythonResponse {
 
 export interface ExtractedTable {
   id: string;
-  page: number | null;
+  page: string | number | null;
   engine: ExtractionEngine;
   accuracy: number | null;
   whitespace: number | null;
@@ -40,6 +40,7 @@ export interface ExtractedTable {
   csv: string;
   jsonl: string;
 }
+
 
 export interface ExtractResponse {
   fileName: string;
