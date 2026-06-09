@@ -79,8 +79,9 @@ export async function POST(request: Request) {
 
     const child = spawn(pythonBin, [scriptPath, "--pdf", pdfPath], {
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, PYTHONUNBUFFERED: "1" },
+      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" },
     });
+
 
     let stdoutBuffer = "";
     let stderr = "";

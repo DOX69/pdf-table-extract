@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { makeConvexSafeKey, rawRowsToColumnsAndRows, toCsv, toJsonl } from "@/lib/export";
+import { makeConvexSafeKey, rawRowsToColumnsAndRows, tableFileBaseName, toCsv, toJsonl } from "@/lib/export";
 
 describe("export helpers", () => {
   it("escapes CSV commas, quotes and newlines", () => {
@@ -31,6 +31,12 @@ describe("export helpers", () => {
     expect(makeConvexSafeKey("Référence produit", 0, used)).toBe("reference_produit");
     expect(makeConvexSafeKey("Référence produit", 1, used)).toBe("reference_produit_2");
     expect(makeConvexSafeKey("2026 total €", 2, used)).toBe("col_2026_total");
+  });
+
+  it("formats file base names including support for page ranges", () => {
+    expect(tableFileBaseName("Sample.pdf", { id: "table_1", page: 1 })).toBe("sample_table_1_page_1");
+    expect(tableFileBaseName("Konditionenblatt 160150.pdf", { id: "table_2", page: "1-14" })).toBe("konditionenblatt_160150_table_2_page_1-14");
+    expect(tableFileBaseName("Doc", { id: "table_3", page: null })).toBe("doc_table_3");
   });
 
   it("converts raw extracted rows into columns and object rows", () => {

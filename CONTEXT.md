@@ -19,3 +19,12 @@ _Avoid_: Polling response, websocket
 **Table Preview**:
 A visual grid showing the first few rows of an extracted table for verification.
 _Avoid_: Grid output
+
+**Intra-page Deduplication**:
+The process of identifying and removing overlapping or duplicate table extractions on a single PDF page produced by different extraction engines.
+_Avoid_: Page filtering
+
+**Table Merging**:
+The process of concatenating consecutive page-spanning tables that share compatible structures and columns into a single unified table object.
+_Avoid_: Table stacking
+
