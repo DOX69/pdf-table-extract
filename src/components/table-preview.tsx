@@ -31,7 +31,7 @@ export function TablePreview({ table }: TablePreviewProps) {
         </Table>
       </div>
       <p className="text-sm text-muted-foreground">
-        Aperçu limité à {table.previewRows.length} ligne(s) sur {table.rows.length}. Les clés JSONL sont normalisées pour Convex.
+        Aperçu limité à {table.previewRows.length} ligne(s) sur {table.rows.length}.
       </p>
     </div>
   );

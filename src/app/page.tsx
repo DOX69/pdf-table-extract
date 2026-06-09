@@ -9,7 +9,7 @@ export default function Home() {
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Extraction locale de tableaux PDF</h1>
           <p className="text-lg text-muted-foreground">
             Importez un PDF texte, extrayez les tableaux côté serveur avec pdfplumber et Camelot, prévisualisez les résultats,
-            puis téléchargez chaque table en CSV ou JSONL prêt pour Convex.
+            puis téléchargez chaque table en CSV ou JSONL.
           </p>
         </div>
         <PdfExtractor />

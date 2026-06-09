@@ -14,11 +14,22 @@ import { downloadTextFile } from "@/lib/download";
 import { tableFileBaseName } from "@/lib/export";
 import type { ExtractResponse } from "@/lib/types";
 
+const EXTRACTION_STEPS = [
+  { id: "starting", label: "Initialisation du moteur d'extraction", minPercent: 0 },
+  { id: "camelot-lattice", label: "Extraction avec Camelot (Lattice - tableaux bordés)", minPercent: 10 },
+  { id: "camelot-stream", label: "Extraction avec Camelot (Stream - tableaux non-bordés)", minPercent: 35 },
+  { id: "pdfplumber-lines", label: "Extraction avec pdfplumber (Lines - grilles géométriques)", minPercent: 60 },
+  { id: "pdfplumber-text", label: "Extraction avec pdfplumber (Text - alignement de texte)", minPercent: 80 },
+  { id: "deduplicating", label: "Déduplication et consolidation", minPercent: 95 },
+];
+
 export function PdfExtractor() {
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ExtractResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [progressPercent, setProgressPercent] = useState(0);
+  const [progressStatus, setProgressStatus] = useState("starting");
 
   const selectedFileLabel = useMemo(() => {
     if (!file) return "Aucun fichier sélectionné";
@@ -35,6 +46,8 @@ export function PdfExtractor() {
     setIsLoading(true);
     setError(null);
     setResult(null);
+    setProgressPercent(0);
+    setProgressStatus("starting");
 
     const formData = new FormData();
     formData.append("file", file);
@@ -44,13 +57,48 @@ export function PdfExtractor() {
         method: "POST",
         body: formData,
       });
-      const payload = (await response.json()) as ExtractResponse | { error: string };
 
       if (!response.ok) {
-        throw new Error("error" in payload ? payload.error : "Extraction impossible.");
+        const payload = (await response.json()) as { error: string };
+        throw new Error(payload.error || "Extraction impossible.");
       }
 
-      setResult(payload as ExtractResponse);
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("Impossible de lire le flux de réponse.");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const data = JSON.parse(line);
+            if (data.type === "progress") {
+              setProgressPercent(data.percentage);
+              setProgressStatus(data.status);
+            } else if (data.type === "result") {
+              setResult(data);
+            } else if (data.type === "error" || data.error) {
+              throw new Error(data.error || data.message || "Erreur pendant l'extraction.");
+            }
+          } catch (err) {
+            if (err instanceof Error && err.message.includes("Erreur pendant l'extraction")) {
+              throw err;
+            }
+            console.error("Erreur de parsing de ligne du flux:", err, "ligne:", line);
+          }
+        }
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Erreur inattendue pendant l'extraction.");
     } finally {
@@ -87,8 +135,14 @@ export function PdfExtractor() {
             </div>
 
             <Button data-testid="extract-submit" type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" /> : null}
-              Extraire les tableaux
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+                  Extraction ({progressPercent}%)
+                </>
+              ) : (
+                "Extraire les tableaux"
+              )}
             </Button>
           </form>
 
@@ -184,7 +238,7 @@ export function PdfExtractor() {
                           onClick={() => downloadTextFile(`${baseName}.jsonl`, table.jsonl, "application/x-ndjson")}
                         >
                           <FileDown className="mr-2 size-4" aria-hidden="true" />
-                          JSONL Convex
+                          JSONL
                         </Button>
                       </div>
                     </div>
@@ -196,6 +250,64 @@ export function PdfExtractor() {
               );
             })}
           </div>
+        ) : isLoading ? (
+          <Card className="border-primary/20 bg-secondary/5 shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <Loader2 className="size-5 animate-spin text-primary" />
+                <span>Extraction en cours...</span>
+              </CardTitle>
+              <CardDescription>
+                Analyse du fichier PDF en temps réel. Cette opération peut prendre quelques secondes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-muted-foreground">Progression générale</span>
+                  <span className="font-bold text-primary">{progressPercent}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className="h-full bg-primary transition-all duration-300 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg border bg-card p-4 shadow-inner">
+                <p className="mb-3 text-sm font-semibold text-card-foreground">Étapes du traitement</p>
+                <div className="space-y-3.5">
+                  {EXTRACTION_STEPS.map((step, idx) => {
+                    const nextStep = EXTRACTION_STEPS[idx + 1];
+                    const isCompleted = result !== null || progressPercent >= (nextStep ? nextStep.minPercent : 100);
+                    const isRunning = !isCompleted && (progressStatus === step.id || (progressPercent >= step.minPercent && progressPercent < (nextStep ? nextStep.minPercent : 100)));
+                    
+                    return (
+                      <div key={step.id} className="flex items-start gap-3 text-sm">
+                        <div className="mt-0.5 flex size-4 items-center justify-center">
+                          {isCompleted ? (
+                            <div className="rounded-full bg-emerald-500/10 p-0.5 text-emerald-500">
+                              <svg className="size-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            </div>
+                          ) : isRunning ? (
+                            <Loader2 className="size-3.5 animate-spin text-primary" />
+                          ) : (
+                            <div className="size-2 rounded-full bg-muted-foreground/30" />
+                          )}
+                        </div>
+                        <span className={isCompleted ? "text-muted-foreground line-through decoration-muted-foreground/40" : isRunning ? "font-medium text-foreground text-primary animate-pulse" : "text-muted-foreground/60"}>
+                          {step.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         ) : (
           <Card className="border-dashed">
             <CardHeader>

@@ -13,7 +13,7 @@ describe("export helpers", () => {
     expect(toCsv(columns, rows)).toBe('Name,Note\r\n"Alice, Inc.","Line 1\n""Line 2"""\r\n');
   });
 
-  it("creates one JSON object per line for Convex JSONL import", () => {
+  it("creates one JSON object per line for JSONL import", () => {
     const jsonl = toJsonl([
       { product: "Widget", quantity: "4" },
       { product: "Gadget", quantity: "2" },
