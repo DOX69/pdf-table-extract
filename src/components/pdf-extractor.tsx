@@ -389,7 +389,6 @@ export function PdfExtractor() {
                       <motion.div 
                         key={table.id} 
                         variants={itemVariants}
-                        whileHover={{ y: -3, transition: { duration: 0.2 } }}
                       >
                         <Card data-testid="table-card" className="shadow-sm border-border bg-card overflow-hidden">
                           <CardHeader className="p-4 sm:p-6 pb-3">
