@@ -1,109 +1,114 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap');
-
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #F7F9FF;
-  --foreground: #1E293B;
-  
-  --card: #FFFFFF;
-  --card-foreground: #1E293B;
-  
-  --popover: #FFFFFF;
-  --popover-foreground: #1E293B;
-  
-  --primary: #0F766E;
-  --primary-foreground: #FFFFFF;
-  --primary-soft: #E6F7F4;
-  --brand-teal: #58AFA0;
-  
-  --secondary: #0B5FCC;
-  --secondary-foreground: #FFFFFF;
-  --secondary-soft: #EAF2FF;
-  
-  --muted: #F8FAFC;
-  --muted-foreground: #64748B;
-  
-  --accent: #E6F7F4;
-  --accent-foreground: #0F766E;
-  
-  --destructive: #B91C1C;
-  --destructive-foreground: #FFFFFF;
-  --destructive-soft: #FEE2E2;
-  
-  --success: #0F766E;
-  --success-soft: #E6F7F4;
-  
-  --warning: #78350F;
-  --warning-soft: #FEF3C7;
-  
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #58AFA0;
-  
-  /* Border radii */
+  --background: #f7f9ff;
+  --foreground: #1e293b;
+
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --on-primary: #ffffff;
+  --primary-soft: #e6f7f4;
+  --brand-teal: #58afa0;
+
+  --secondary: #1a7efb;
+  --secondary-foreground: #ffffff;
+  --secondary-soft: #eaf2ff;
+
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+
+  --accent: #e6f7f4;
+  --accent-foreground: #0f766e;
+
+  --destructive: #db4c4c;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fee2e2;
+
+  --success: #0f766e;
+  --success-soft: #e6f7f4;
+
+  --warning: #ca8a04;
+  --warning-soft: #fef3c7;
+
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0f766e;
+
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
   --radius-full: 9999px;
-  
-  /* Typography scale */
-  --font-sans: "Fira Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-heading), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .dark {
-  --background: #0F172A;
-  --foreground: #F8FAFC;
-  
-  --card: #1E293B;
-  --card-foreground: #F8FAFC;
-  
-  --popover: #1E293B;
-  --popover-foreground: #F8FAFC;
-  
-  --primary: #58AFA0;
-  --primary-foreground: #0F172A;
-  --primary-soft: #0F2A27;
-  --brand-teal: #58AFA0;
-  
-  --secondary: #3B82F6;
-  --secondary-foreground: #FFFFFF;
-  --secondary-soft: #0F2038;
-  
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  
-  --accent: #0F2A27;
-  --accent-foreground: #58AFA0;
-  
-  --destructive: #EF4444;
-  --destructive-foreground: #FFFFFF;
-  --destructive-soft: #2D0F0F;
-  
-  --success: #58AFA0;
-  --success-soft: #0F2A27;
-  
-  --warning: #F59E0B;
-  --warning-soft: #2D1E0F;
-  
-  --border: #334155;
-  --input: #334155;
-  --ring: #58AFA0;
+  --background: #0b0f19;
+  --foreground: #f8fafc;
+
+  --surface: #131c2e;
+  --surface-muted: #080d16;
+  --card: #131c2e;
+  --card-foreground: #f8fafc;
+
+  --popover: #131c2e;
+  --popover-foreground: #f8fafc;
+
+  --primary: #58afa0;
+  --primary-foreground: #0b0f19;
+  --on-primary: #0b0f19;
+  --primary-soft: #0f2a27;
+  --brand-teal: #58afa0;
+
+  --secondary: #60a5fa;
+  --secondary-foreground: #ffffff;
+  --secondary-soft: #0f2038;
+
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+
+  --accent: #0f2a27;
+  --accent-foreground: #58afa0;
+
+  --destructive: #f87171;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #2d0f0f;
+
+  --success: #34d399;
+  --success-soft: #0f2a27;
+
+  --warning: #fbbf24;
+  --warning-soft: #2d1e0f;
+
+  --border: #1e293b;
+  --input: #1e293b;
+  --ring: #58afa0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-on-primary: var(--on-primary);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -116,7 +121,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Extra custom theme variables */
   --color-primary-soft: var(--primary-soft);
   --color-brand-teal: var(--brand-teal);
   --color-secondary-soft: var(--secondary-soft);
@@ -125,13 +129,13 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  
+
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-full: var(--radius-full);
-  
+
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 }
@@ -147,7 +151,6 @@ body {
   font-feature-settings: "rlig" 1, "calt" 1;
 }
 
-/* Custom typography classes mapping to design.md specs */
 .headline-lg {
   font-family: var(--font-sans);
   font-size: 30px;
@@ -217,21 +220,22 @@ button svg[data-icon] {
   width: 1rem;
   height: 1rem;
 }
+
 button svg[data-icon="inline-start"] {
   margin-right: 0.5rem;
 }
+
 button svg[data-icon="inline-end"] {
   margin-left: 0.5rem;
 }
 
-/* Honour the OS reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
