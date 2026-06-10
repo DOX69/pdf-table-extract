@@ -58,6 +58,7 @@ export function PdfExtractor() {
   const [isDragActive, setIsDragActive] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -110,6 +111,10 @@ export function PdfExtractor() {
       setError("Sélectionnez un PDF avant de lancer l'extraction.");
       return;
     }
+    // Initialize abort controller for cancellation
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
 
     setIsLoading(true);
     setError(null);
@@ -124,6 +129,7 @@ export function PdfExtractor() {
       const response = await fetch("/api/extract", {
         method: "POST",
         body: formData,
+        signal: abortControllerRef.current?.signal,
       });
 
       if (!response.ok) {
@@ -168,9 +174,14 @@ export function PdfExtractor() {
         }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Erreur inattendue pendant l'extraction.");
+      if ((cause as any).name === "AbortError") {
+        setError("Extraction annulée par l'utilisateur.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Erreur inattendue pendant l'extraction.");
+      }
     } finally {
       setIsLoading(false);
+      abortControllerRef.current = null;
     }
   }
 
@@ -191,20 +202,24 @@ export function PdfExtractor() {
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-              <div 
-                className={cn(
-                  "relative rounded-lg border-2 border-dashed p-6 transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer min-h-[180px]",
-                  isDragActive 
-                    ? "border-primary bg-primary-soft/40 scale-[1.02]" 
-                    : "border-border hover:border-brand-teal/50 hover:bg-surface-muted/50",
-                  file ? "border-primary bg-primary-soft/10" : ""
-                )}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-              >
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Zone de dépôt du fichier PDF ou cliquez pour sélectionner"
+                  className={cn(
+                    "relative rounded-lg border-2 border-dashed p-6 transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer min-h-[180px]",
+                    isDragActive
+                      ? "border-primary bg-primary-soft/40 scale-[1.02]"
+                      : "border-border hover:border-brand-teal/50 hover:bg-surface-muted/50",
+                    file ? "border-primary bg-primary-soft/10" : ""
+                  )}
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click(); }}
+                >
                 <Input
                   ref={fileInputRef}
                   data-testid="file-input"
@@ -266,24 +281,36 @@ export function PdfExtractor() {
                 </AnimatePresence>
               </div>
 
-              <Button 
-                data-testid="extract-submit" 
-                type="submit" 
-                className="w-full h-12 rounded-md font-semibold text-sm transition-all duration-200 shadow-md bg-primary hover:bg-primary/95 text-on-primary disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-2" 
-                disabled={isLoading || !file}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" />
-                    Extraction en cours ({progressPercent}%)
-                  </>
-                ) : (
-                  "Extraire les tableaux"
-                )}
-              </Button>
+                <div className="flex space-x-2">
+                  <Button
+                    data-testid="extract-submit"
+                    type="submit"
+                    className="w-full h-12 rounded-md font-semibold text-sm transition-all duration-200 shadow-md bg-primary hover:bg-primary/95 text-on-primary disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-2"
+                    disabled={isLoading || !file}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden="true" />
+                        Extraction en cours ({progressPercent}%)
+                      </>
+                    ) : (
+                      "Extraire les tableaux"
+                    )}
+                  </Button>
+                  {isLoading && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-12 px-4 text-sm"
+                      onClick={() => {
+                        abortControllerRef.current?.abort();
+                      }}
+                    >
+                      Annuler
+                    </Button>
+                  )}
+                </div>
             </form>
-
-
           </CardContent>
         </Card>
       </div>
@@ -337,7 +364,7 @@ export function PdfExtractor() {
                 initial="hidden"
                 animate="visible"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-border rounded-lg p-4 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border rounded-lg p-4 shadow-sm">
                   <div>
                     <h2 className="title-md text-foreground">{result.tableCount} table(s) détectée(s)</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Fichier traité : {result.fileName}</p>
@@ -443,7 +470,7 @@ export function PdfExtractor() {
                       </div>
                     </div>
 
-                    <div className="rounded-lg border bg-white p-4 shadow-sm">
+                    <div className="rounded-lg border bg-card p-4 shadow-sm">
                       <p className="mb-3 text-sm font-semibold text-foreground">Étapes du traitement</p>
                       <div className="flex flex-col gap-3">
                         {EXTRACTION_STEPS.map((step, idx) => {

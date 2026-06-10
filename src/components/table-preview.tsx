@@ -22,7 +22,7 @@ export function TablePreview({ table }: TablePreviewProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Table containerClassName="max-h-[380px] rounded-lg border border-border shadow-inner bg-white scrollbar-thin">
+      <Table containerClassName="max-h-[380px] rounded-lg border border-border shadow-inner bg-card scrollbar-thin">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {table.columns.map((column) => {

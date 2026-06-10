@@ -212,7 +212,6 @@ body {
   letter-spacing: 0;
 }
 
-/* Button icon selectors to satisfy shadcn rules without sizing classes */
 button svg[data-icon] {
   flex-shrink: 0;
   width: 1rem;
@@ -223,4 +222,16 @@ button svg[data-icon="inline-start"] {
 }
 button svg[data-icon="inline-end"] {
   margin-left: 0.5rem;
+}
+
+/* Honour the OS reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

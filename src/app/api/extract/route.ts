@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_MAX_UPLOAD_MB = 25;
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 180_000;
 const DEFAULT_MAX_STDOUT_MB = 10;
 
 function envInt(name: string, fallback: number): number {
