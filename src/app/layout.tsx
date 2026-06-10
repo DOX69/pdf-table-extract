@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PDF Table Extractor",
-  description: "Extract PDF tables locally and privately using Next.js, pdfplumber and Camelot.",
+  title: "Extracteur de tableaux PDF",
+  description: "Extrayez les tableaux de vos PDF en local, sans transmission de données, avec pdfplumber et Camelot.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
