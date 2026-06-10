@@ -9,7 +9,8 @@ test("upload, preview and download CSV/JSONL", async ({ page }) => {
   await page.getByTestId("file-input").setInputFiles(fixturePath);
   await page.getByTestId("extract-submit").click();
 
-  await expect(page.getByTestId("table-card").first()).toBeVisible();
+  // Increase timeout to 60s as local extraction engines (Camelot) can take up to 45s on Windows
+  await expect(page.getByTestId("table-card").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Widget").first()).toBeVisible();
 
   const [csvDownload] = await Promise.all([
