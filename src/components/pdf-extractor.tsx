@@ -174,7 +174,7 @@ export function PdfExtractor() {
         }
       }
     } catch (cause) {
-      if ((cause as any).name === "AbortError") {
+      if (cause instanceof Error && cause.name === "AbortError") {
         setError("Extraction annulée par l'utilisateur.");
       } else {
         setError(cause instanceof Error ? cause.message : "Erreur inattendue pendant l'extraction.");
